@@ -2,6 +2,10 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Sans cela, Next.js 15 envoie les balises de partage des fiches dans <body> :
+  // un service qu'il ne reconnaît pas afficherait un lien partagé sans image.
+  // https://nextjs.org/docs/15/app/api-reference/config/next-config-js/htmlLimitedBots
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co" },

@@ -1,6 +1,6 @@
 # Chiner
 
-Les bons plans des commerçants de ta ville. Next.js 14, Supabase, Stripe, hébergé sur Vercel :
+Les bons plans des commerçants de ta ville. Next.js 15, Supabase, Stripe, hébergé sur Vercel :
 https://bons-plans-app.vercel.app
 
 ## Démarrer

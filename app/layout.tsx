@@ -38,6 +38,9 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "Chiner",
   },
+  // Next.js 15 n'émet plus que « mobile-web-app-capable ». L'ancien nom reste
+  // le seul que lisent les iPhone les plus anciens pour ouvrir en plein écran.
+  other: { "apple-mobile-web-app-capable": "yes" },
   openGraph: {
     title,
     description,
