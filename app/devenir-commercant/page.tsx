@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Store, ShieldCheck, Camera } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { cheminPhoto } from "@/lib/photos";
 import { FormInput, FormSelect } from "@/components/ui/FormField";
 import { Spinner } from "@/components/ui/Spinner";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -85,7 +86,7 @@ export default function DevenirCommercantPage() {
     let logo_url: string | null = null;
 
     if (logoFile) {
-      const path = `${session.user.id}/${Date.now()}-${logoFile.name}`;
+      const path = cheminPhoto(session.user.id);
       const { error: uploadError } = await supabase.storage.from("logos").upload(path, logoFile);
 
       if (uploadError) {

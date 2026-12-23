@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { CityProvider } from "@/lib/cityContext";
 import { Footer } from "@/components/Footer";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { PasswordRecoveryRedirect } from "@/components/PasswordRecoveryRedirect";
 
-const bodyFont = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+// Plus Jakarta Sans (SIL Open Font License 1.1, https://openfontlicense.org).
+// Le fichier est dans le dépôt : téléchargée chez Google à chaque mise en
+// ligne, la police changeait de nom d'un côté seulement (page ou feuille de
+// style), et tout le site s'affichait en Times New Roman.
+const bodyFont = localFont({
+  src: "./fonts/plus-jakarta-sans-latin.woff2",
+  weight: "200 800",
   variable: "--font-body",
   display: "swap",
 });

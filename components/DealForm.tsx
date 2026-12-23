@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ImagePlus, X, AlertTriangle, Tag, Percent, Zap } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { cheminPhoto } from "@/lib/photos";
 import { FormInput, FormTextarea, FormSelect } from "@/components/ui/FormField";
 import { Spinner } from "@/components/ui/Spinner";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -273,7 +274,7 @@ export function DealForm({ merchantId, existingDeal }: Props) {
     }
 
     for (const file of photoFiles) {
-      const path = `${user.id}/${Date.now()}-${file.name}`;
+      const path = cheminPhoto(user.id);
       const { error: uploadError } = await supabase.storage
         .from("deal-photos")
         .upload(path, file);

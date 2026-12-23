@@ -30,6 +30,10 @@ function chargerEnvLocal(): Record<string, string> {
 
 const env = chargerEnvLocal();
 
+/** Même réglage que playwright.config.ts : une session injectée pour une autre
+ * adresse que celle du site testé serait ignorée. */
+const URL_SITE = process.env.E2E_URL ?? "http://localhost:3000";
+
 const SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -116,7 +120,7 @@ export async function creerCompte(prefixePseudo: string): Promise<CompteTest> {
       cookies: [],
       origins: [
         {
-          origin: "http://localhost:3000",
+          origin: URL_SITE,
           localStorage: [{ name: CLE_STOCKAGE, value: valeurStockage }],
         },
       ],
@@ -143,7 +147,8 @@ export async function idCompteParEmail(email: string): Promise<string | null> {
 export async function creerMerchant(
   userId: string,
   nomEnseigne: string,
-  statut: "verifie" | "en_attente_verification" = "verifie"
+  statut: "verifie" | "en_attente_verification" = "verifie",
+  siret?: string
 ): Promise<string> {
   await fetch(`${SUPABASE_URL}/rest/v1/users?id=eq.${userId}`, {
     method: "PATCH",
@@ -158,6 +163,7 @@ export async function creerMerchant(
       user_id: userId,
       nom_enseigne: nomEnseigne,
       statut_verification: statut,
+      siret,
     }),
   });
 
@@ -260,7 +266,7 @@ export function etatAvecVille(ville: { id: string; nom: string; code_postal: str
     cookies: [],
     origins: [
       {
-        origin: "http://localhost:3000",
+        origin: URL_SITE,
         localStorage: [{ name: "bons-plans:selected-city", value: JSON.stringify(ville) }],
       },
     ],
@@ -329,4 +335,39 @@ export async function supprimerCommercesParPrefixe(prefixe: string) {
 export async function supprimerCompteParEmail(email: string) {
   const id = await idCompteParEmail(email);
   if (id) await supprimerComptes(id);
+}
+
+/** Dépose une vraie photo de profil au nom du compte, comme le fait l'appli,
+ * et permet de vérifier ensuite si elle est toujours stockée. */
+export async function deposerAvatar(compte: CompteTest) {
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/avatars/${compte.id}/photo.png`, {
+    method: "POST",
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${compte.accessToken}`, "Content-Type": "image/png" },
+    body: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64"
+    ),
+  });
+  if (!res.ok) throw new Error(`Dépôt de la photo échoué : ${await res.text()}`);
+
+  return {
+    async existe(): Promise<boolean> {
+      const liste = await fetch(`${SUPABASE_URL}/storage/v1/object/list/avatars`, {
+        method: "POST",
+        headers: hs,
+        body: JSON.stringify({ prefix: compte.id }),
+      });
+      if (!liste.ok) throw new Error(`Liste des photos illisible : ${await liste.text()}`);
+      return ((await liste.json()) as unknown[]).length > 0;
+    },
+  };
+}
+
+/** Donne à un compte de test l'accès à la modération. */
+export async function promouvoirAdmin(userId: string) {
+  await fetch(`${SUPABASE_URL}/rest/v1/users?id=eq.${userId}`, {
+    method: "PATCH",
+    headers: hs,
+    body: JSON.stringify({ role: "admin" }),
+  });
 }

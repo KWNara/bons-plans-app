@@ -15,7 +15,7 @@ const MOTIFS: { value: string; label: string }[] = [
 ];
 
 type Props = {
-  targetType: "deal" | "merchant" | "message";
+  targetType: "deal" | "merchant" | "message" | "comment";
   targetId: string;
   userId: string | null | undefined;
   className?: string;
@@ -67,18 +67,13 @@ export function ReportButton({ targetType, targetId, userId, className, iconOnly
     setStatus("sending");
     setError(null);
 
-    const payload =
-      targetType === "deal"
-        ? { deal_id: targetId, target_type: "deal" as const }
-        : targetType === "merchant"
-          ? { merchant_id: targetId, target_type: "merchant" as const }
-          : { message_id: targetId, target_type: "message" as const };
-
     const { error: insertError } = await supabase.from("reports").insert({
       reporter_id: userId,
       motif,
       reason: reason.trim() || null,
-      ...payload,
+      target_type: targetType,
+      // Une colonne par type de cible : deal_id, merchant_id, message_id, comment_id.
+      [`${targetType}_id`]: targetId,
     });
 
     if (insertError) {

@@ -54,6 +54,16 @@ export default function ConfidentialitePage() {
               <td>Oui</td>
             </tr>
             <tr>
+              <td>Messages privés, commentaires, avis, amis</td>
+              <td>Oui (si utilisés)</td>
+              <td>Oui (si utilisés)</td>
+            </tr>
+            <tr>
+              <td>Identifiant de notification de l&apos;appareil</td>
+              <td>Optionnel</td>
+              <td>Optionnel</td>
+            </tr>
+            <tr>
               <td>Données de paiement</td>
               <td>—</td>
               <td>Gérées uniquement par Stripe, jamais stockées par nous</td>
@@ -79,9 +89,9 @@ export default function ConfidentialitePage() {
 
       <h3>Durée de conservation</h3>
       <p>
-        Les données sont conservées pendant toute la durée d&apos;utilisation du compte, puis supprimées dans un
-        délai de <Fill>[ex: 12 mois]</Fill> après suppression du compte, sauf obligation légale de conservation
-        plus longue.
+        Les données sont conservées tant que le compte existe. Elles sont effacées lorsque l&apos;utilisateur
+        supprime son compte depuis la page « Mon compte ». Les factures des commerçants restent conservées par
+        Stripe pendant la durée légale.
       </p>
 
       <h3>Destinataires des données</h3>
@@ -93,6 +103,7 @@ export default function ConfidentialitePage() {
           Supabase (hébergement base de données, Union Européenne ou clause de transfert adaptée — à vérifier
           selon la région du projet Supabase choisie)
         </li>
+        <li>Vercel (hébergement du site)</li>
         <li>Stripe (paiement, commerçants uniquement)</li>
         <li>Resend ou équivalent (envoi d&apos;emails transactionnels et d&apos;alertes)</li>
       </ul>
@@ -100,17 +111,16 @@ export default function ConfidentialitePage() {
       <h3>Droits des utilisateurs</h3>
       <p>
         Conformément au RGPD, chaque utilisateur dispose d&apos;un droit d&apos;accès, de rectification, de
-        suppression, de portabilité et d&apos;opposition sur ses données. Ces demandes peuvent être adressées à{" "}
+        suppression, de portabilité et d&apos;opposition sur ses données. La suppression se fait directement
+        depuis la page « Mon compte ». Les autres demandes peuvent être adressées à{" "}
         <Fill>[EMAIL DE CONTACT DPO/RESPONSABLE]</Fill>.
       </p>
 
       <h3>Cookies</h3>
       <p>
-        <Fill>
-          [À compléter selon ce qui est réellement utilisé : cookies de session pour l&apos;authentification,
-          éventuellement cookies analytics (ex: Vercel Analytics). Prévoir un bandeau de consentement si des
-          cookies non essentiels sont utilisés.]
-        </Fill>
+        Le site n&apos;utilise ni cookie publicitaire ni mesure d&apos;audience. Il enregistre dans le navigateur
+        uniquement ce qui est nécessaire à son fonctionnement : la session de connexion, la ville choisie et le
+        thème clair ou sombre.
       </p>
 
       <h3>Sécurité</h3>

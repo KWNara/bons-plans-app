@@ -24,7 +24,7 @@ function parseCoordonnees(geometry?: { coordinates?: [number, number] }) {
 
 export async function searchCities(query: string, signal?: AbortSignal): Promise<BanSuggestion[]> {
   const res = await fetch(
-    `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&type=municipality&limit=5`,
+    `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(query)}&type=municipality&limit=5`,
     { signal }
   );
 
@@ -46,27 +46,25 @@ export async function searchCities(query: string, signal?: AbortSignal): Promise
 }
 
 export async function reverseGeocodeCity(lon: number, lat: number): Promise<BanSuggestion | null> {
-  // `type=municipality` comme dans searchCities : sans ce filtre, la réponse est
-  // l'adresse la PLUS PROCHE, et sa géométrie — celle d'un numéro de rue —
-  // finissait enregistrée comme position de la commune entière.
+  // L'API Géo renvoie la commune qui CONTIENT le point. Le géocodage inverse de
+  // la Base Adresse, filtré sur les communes, ne renvoyait rien dès qu'on
+  // s'éloignait de leur centre : « Me localiser » échouait presque partout.
   const res = await fetch(
-    `https://api-adresse.data.gouv.fr/reverse/?lon=${lon}&lat=${lat}&type=municipality`
+    `https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom,code,codesPostaux,region,centre`
   );
   if (!res.ok) {
     throw new Error(`Localisation indisponible (HTTP ${res.status}).`);
   }
 
-  const data = await res.json();
-  const premier = data.features?.[0];
-  const props = premier?.properties;
-  if (!props) return null;
+  const [commune] = await res.json();
+  if (!commune) return null;
 
   return {
-    nom: props.city,
-    code_postal: props.postcode,
-    code_insee: props.citycode,
-    region: parseRegion(props.context),
-    ...parseCoordonnees(premier.geometry),
+    nom: commune.nom,
+    code_postal: commune.codesPostaux[0],
+    code_insee: commune.code,
+    region: commune.region?.nom ?? "",
+    ...parseCoordonnees(commune.centre),
   };
 }
 
@@ -87,7 +85,7 @@ export async function rechercherAdresses(
   signal?: AbortSignal
 ): Promise<AdresseTrouvee[]> {
   const res = await fetch(
-    `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5`,
+    `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(query)}&limit=5`,
     { signal }
   );
 

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Avatar } from "@/components/ui/Avatar";
 import { BulleSilencieuse } from "@/components/ui/Illustrations";
 import { TexteAvecMentions } from "@/components/TexteAvecMentions";
+import { ReportButton } from "@/components/ReportButton";
 import { appliquerMention, extraireMentions, fragmentEnCours } from "@/lib/mentions";
 
 type Comment = {
@@ -317,7 +318,14 @@ export function CommentSection({
                 profils={profilsMentionnes}
                 className="text-sm text-ink/75 break-words"
               />
-              {c.user_id === userId && (
+              {c.user_id !== userId ? (
+                <ReportButton
+                  targetType="comment"
+                  targetId={c.id}
+                  userId={userId}
+                  className="press text-xs text-ink/60 hover:text-tag -mx-2 -my-2 px-2 py-3 flex items-center gap-1"
+                />
+              ) : (
                 <button
                   onClick={() => handleDelete(c.id)}
                   // Marges négatives compensées par le rembourrage : la cible

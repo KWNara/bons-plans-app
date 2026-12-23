@@ -11,7 +11,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 const CLE_PUBLIQUE = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const CLE_PRIVEE = process.env.VAPID_PRIVATE_KEY;
-const SUJET = process.env.VAPID_SUBJECT ?? "mailto:contact@deniche.app";
+const SUJET = process.env.VAPID_SUBJECT ?? "https://bons-plans-app.vercel.app";
 const SECRET = process.env.PUSH_WEBHOOK_SECRET;
 
 type Corps = {

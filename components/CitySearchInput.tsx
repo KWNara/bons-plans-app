@@ -18,7 +18,8 @@ export function CitySearchInput({ onSelect, placeholder, label }: Props) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
+    // En dessous de 3 caractères, le service refuse la recherche.
+    if (query.trim().length < 3) {
       setSuggestions([]);
       // Sans cette remise à zéro, effacer un caractère laissait « Recherche… »
       // affiché indéfiniment.

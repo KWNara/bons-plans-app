@@ -50,6 +50,11 @@ async function syncFromSubscription(subscriptionId: string) {
     throw new Error(`Échec de mise à jour du commerçant : ${error.message}`);
   }
 
+  // Compte supprimé : Stripe annonce la fin de son abonnement alors que le
+  // profil n'existe plus. Rien à mettre à jour, et une erreur ferait rejouer
+  // l'événement pendant des jours. Un abonnement qui paie, lui, doit alerter.
+  if (data?.length === 0 && payload.plan === "gratuit") return;
+
   if (!data || data.length === 0) {
     throw new Error(
       `Aucun commerçant trouvé pour l'abonnement ${subscription.id} (merchant_id: ${merchantId ?? "absent"}).`

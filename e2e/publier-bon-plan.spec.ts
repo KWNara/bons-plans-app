@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
 import {
@@ -27,7 +28,12 @@ test.describe("Publier un bon plan", () => {
     await ajouterVilleDiffusion(merchantId, ville.id);
   });
 
-  test.afterAll(async () => {
+  test.afterAll(async ({ request }) => {
+    // Par l'application, qui efface aussi la photo déposée : l'API
+    // d'administration la laissait dans le stockage réel à chaque passage.
+    await request.post("/api/compte/supprimer", {
+      headers: { Authorization: `Bearer ${commercant?.accessToken}` },
+    });
     await supprimerComptes(commercant?.id);
   });
 
@@ -58,9 +64,13 @@ test.describe("Publier un bon plan", () => {
     await page.getByLabel("Titre").fill(titre);
     await page.getByLabel("Description").fill("Décrite par un test end-to-end.");
 
-    await page
-      .locator('input[type="file"]')
-      .setInputFiles(path.resolve(__dirname, "../public/icons/icon-192.png"));
+    // Un nom accentué, comme toute capture d'écran en français : le stockage
+    // refuse les accents dans un chemin, et la publication échouait.
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "Capture d’écran été.png",
+      mimeType: "image/png",
+      buffer: readFileSync(path.resolve(__dirname, "../public/icons/icon-192.png")),
+    });
     await expect(page.getByRole("button", { name: /Retirer la photo/ })).toBeVisible();
 
     await page.getByLabel("Prix avant").fill("20");

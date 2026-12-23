@@ -42,6 +42,7 @@ type Report = {
   deal_id: string | null;
   merchant_id: string | null;
   message_id: string | null;
+  comment_id: string | null;
   motif: string;
   reason: string | null;
   status: "en_attente" | "traite" | "rejete";
@@ -53,6 +54,7 @@ type Report = {
   // politique dédiée) : si la ligne a depuis été supprimée, la jointure
   // renvoie simplement `null`.
   messages: { texte: string | null; expediteur: { pseudo: string } | null } | null;
+  comments: { texte: string; auteur: { pseudo: string } | null } | null;
 };
 
 type Sort = "date" | "motif";
@@ -70,7 +72,7 @@ export default function AdminSignalementsPage() {
     const { data, error } = await supabase
       .from("reports")
       .select(
-        "id, target_type, deal_id, merchant_id, message_id, motif, reason, status, created_at, reporter:reporter_id (pseudo), deals:deal_id (titre, statut), merchant_profiles:merchant_id (nom_enseigne, suspendu), messages:message_id (texte, expediteur:expediteur (pseudo))"
+        "id, target_type, deal_id, merchant_id, message_id, comment_id, motif, reason, status, created_at, reporter:reporter_id (pseudo), deals:deal_id (titre, statut), merchant_profiles:merchant_id (nom_enseigne, suspendu), messages:message_id (texte, expediteur:expediteur (pseudo)), comments:comment_id (texte, auteur:user_id (pseudo))"
       )
       .order("created_at", { ascending: false });
 
@@ -191,6 +193,19 @@ export default function AdminSignalementsPage() {
       report.id,
       () => supabase.from("messages").delete().eq("id", report.message_id!),
       "Le message n'a pas pu être supprimé."
+    );
+  }
+
+  function supprimerCommentaire(report: Report) {
+    const confirme = window.confirm(
+      "Supprimer définitivement ce commentaire ? Cette action est irréversible."
+    );
+    if (!confirme) return;
+
+    executer(
+      report.id,
+      () => supabase.from("comments").delete().eq("id", report.comment_id!),
+      "Le commentaire n'a pas pu être supprimé."
     );
   }
 
@@ -390,6 +405,14 @@ export default function AdminSignalementsPage() {
                     </p>
                   )}
 
+                  {r.target_type === "comment" && (
+                    <p className="text-sm text-ink/70 mb-1">
+                      Commentaire de{" "}
+                      <strong className="text-ink">{r.comments?.auteur?.pseudo ?? "(compte supprimé)"}</strong> : «{" "}
+                      <span className="italic break-words">{r.comments?.texte}</span> »
+                    </p>
+                  )}
+
                   <p className="text-sm text-ink/70 break-words">
                     Motif : <strong className="text-ink">{MOTIF_LABELS[r.motif] ?? r.motif}</strong>
                     {r.reporter?.pseudo && <span> · signalé par {r.reporter.pseudo}</span>}
@@ -460,6 +483,16 @@ export default function AdminSignalementsPage() {
                       >
                         <MessageSquareOff size={14} />
                         Supprimer le message
+                      </button>
+                    )}
+                    {r.target_type === "comment" && r.comment_id && (
+                      <button
+                        onClick={() => supprimerCommentaire(r)}
+                        disabled={occupe}
+                        className="press inline-flex items-center gap-1.5 rounded-control bg-tag text-white px-3 py-2 text-sm font-medium shadow-soft disabled:opacity-50"
+                      >
+                        <MessageSquareOff size={14} />
+                        Supprimer le commentaire
                       </button>
                     )}
                   </div>

@@ -9,15 +9,20 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
  * commune sur la carte de tous les visiteurs. La validation de bornes ne
  * vérifiait que la plausibilité, jamais la correspondance avec le code INSEE.
  *
+ * La recherche porte sur le nom : le service ne trouve rien quand on lui donne
+ * le code INSEE en guise de texte. C'est le filtre `citycode` qui garantit la
+ * bonne commune, un nom fantaisiste envoyé par le client ne renvoie rien.
+ *
  * Un échec ici n'est pas bloquant : la ville s'enregistre sans position, et la
  * carte se recentre sur son premier repère.
  */
 async function positionDeLaCommune(
-  codeInsee: string
+  codeInsee: string,
+  nom: string
 ): Promise<{ latitude: number; longitude: number } | null> {
   try {
     const res = await fetch(
-      `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(codeInsee)}&type=municipality&citycode=${encodeURIComponent(codeInsee)}&limit=1`
+      `https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(nom)}&type=municipality&citycode=${encodeURIComponent(codeInsee)}&limit=1`
     );
 
     if (!res.ok) return null;
@@ -47,7 +52,7 @@ async function positionDeLaCommune(
 }
 
 // "Trouve ou crée" une ville à partir d'un résultat de l'API Adresse
-// (api-adresse.data.gouv.fr). Public : un visiteur non connecté doit
+// (data.geopf.fr/geocodage). Public : un visiteur non connecté doit
 // pouvoir sélectionner une ville, donc pas d'authentification requise ici.
 export async function POST(req: Request) {
   const body = await req.json();
@@ -87,7 +92,7 @@ export async function POST(req: Request) {
     // complète au passage, sans jamais écraser une position déjà connue. Le
     // géocodage n'est donc déclenché que dans ce cas, pas à chaque sélection.
     if (existing.latitude === null) {
-      const position = await positionDeLaCommune(code_insee!);
+      const position = await positionDeLaCommune(code_insee!, existing.nom);
 
       if (position) {
         await supabaseAdmin.from("cities").update(position).eq("id", existing.id);
@@ -99,7 +104,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const position = await positionDeLaCommune(code_insee!);
+  const position = await positionDeLaCommune(code_insee!, nomPropre);
 
   const { data, error } = await supabaseAdmin
     .from("cities")

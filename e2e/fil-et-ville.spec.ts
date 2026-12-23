@@ -66,3 +66,21 @@ test("choisir une ville depuis /ville la place en tête du fil", async ({ page }
   await page.getByRole("link", { name: "Retour au fil" }).click();
   await expect(page.getByRole("link", { name: /Besançon/ }).first()).toBeVisible();
 });
+
+test("« Utiliser ma position » trouve la commune, même loin de son centre", async ({ browser }) => {
+  // La Citadelle de Besançon : le service précédent ne répondait qu'à
+  // proximité immédiate du centre de la commune, et ne trouvait rien ici.
+  const contexte = await browser.newContext({
+    geolocation: { latitude: 47.2317, longitude: 6.0324 },
+    permissions: ["geolocation"],
+  });
+  const page = await contexte.newPage();
+
+  await page.goto("/ville");
+  await page.getByRole("button", { name: "Utiliser ma position" }).click();
+
+  await expect(page.getByText("Ville active")).toBeVisible();
+  await expect(page.getByText("Besançon").first()).toBeVisible();
+
+  await contexte.close();
+});

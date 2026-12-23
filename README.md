@@ -1,32 +1,41 @@
-# Bons Plans — projet Next.js (Point 1)
+# Chiner
 
-## Démarrer en local
+Les bons plans des commerçants de ta ville. Next.js 14, Supabase, Stripe, hébergé sur Vercel :
+https://bons-plans-app.vercel.app
+
+## Démarrer
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Ouvre http://localhost:3000 — tu dois voir "Le projet tourne 🎉".
+Il faut un fichier `.env.local` : copie `.env.example` et remplis les valeurs. Ne le partage et ne le
+versionne jamais.
 
-## Déployer (gratuit)
+## Vérifier
 
-1. Pousse ce dossier sur un repo GitHub
-2. Va sur https://vercel.com, connecte le repo → déploiement automatique
-3. Ton site est en ligne en quelques minutes, avec une URL type `bons-plans.vercel.app`
+| Commande | Ce qu'elle fait |
+|---|---|
+| `npm test` | Tests unitaires, sans réseau |
+| `npx tsc --noEmit` | Types |
+| `npm run lint` | Règles de code |
+| `npm run build` | Build de production (arrête d'abord le serveur de dev) |
+| `npm run qa:securite` | Droits d'accès et déclencheurs de la base |
+| `npm run test:e2e` | Parcours complets dans un navigateur |
 
-## Étape suivante (Point 2 — modèle de données)
+`qa:securite` et `test:e2e` agissent sur la **vraie base Supabase** configurée dans `.env.local` : ils
+créent des comptes jetables en `@example.com`, puis les suppriment.
 
-1. Crée un compte gratuit sur https://supabase.com
-2. Crée un nouveau projet → récupère l'URL et la clé "anon" dans Project Settings > API
-3. Copie `.env.example` vers `.env.local` et remplis les deux valeurs
-4. On créera ensemble les tables (users, merchant_profiles, deals, likes, etc.) via
-   l'éditeur SQL de Supabase
+## Base de données
 
-## Structure du projet
+Les migrations de `supabase/migrations/` s'appliquent à la main, dans l'ordre, dans l'éditeur SQL de
+Supabase. Lance `npm run qa:securite` après chacune.
 
-```
-app/            → pages (App Router de Next.js)
-components/     → composants réutilisables (à remplir au fil des points)
-lib/supabase.ts → connexion à la base de données
-```
+## Organisation
+
+- `app/` : pages et routes API
+- `components/` : composants d'interface
+- `lib/` : logique métier et ses tests
+- `e2e/` : parcours Playwright
+- `supabase/migrations/` : schéma, droits d'accès et déclencheurs

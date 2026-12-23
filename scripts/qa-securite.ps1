@@ -92,9 +92,15 @@ function Alertes($id, $type) {
 }
 
 $suffixe = [guid]::NewGuid().ToString("N").Substring(0, 8)
-$deal = (Invoke-RestMethod -Uri "$url/rest/v1/deals?select=id&statut=eq.publie&limit=1" -Headers $hs)[0].id
+$hsRep = $hs.Clone(); $hsRep["Prefer"] = "return=representation"
 
 try {
+  # Un bon plan jetable : les commentaires des essais notifient son commercant,
+  # un vrai recevait trois fausses notifications a chaque passage.
+  $vendeur = Creer "qaVendeur$suffixe" "qa-vendeur-$suffixe@example.com" $null
+  $boutique = (Invoke-RestMethod -Method Post -Uri "$url/rest/v1/merchant_profiles" -Headers $hsRep -Body (@{ user_id = $vendeur.id; nom_enseigne = "QA Vendeur $suffixe"; statut_verification = "verifie" } | ConvertTo-Json))[0].id
+  $deal = (Invoke-RestMethod -Method Post -Uri "$url/rest/v1/deals" -Headers $hsRep -Body (@{ merchant_id = $boutique; titre = "Bon plan QA $suffixe"; statut = "publie" } | ConvertTo-Json))[0].id
+
   # =========================================================================
   Write-Host "`nAmities : une demande ne peut pas etre signee d'autrui" -ForegroundColor Cyan
   # =========================================================================
@@ -200,15 +206,13 @@ try {
   # =========================================================================
   Write-Host "`nCoordonnees" -ForegroundColor Cyan
   # =========================================================================
-  $m = (Invoke-RestMethod -Uri "$url/rest/v1/merchant_profiles?select=id&limit=1" -Headers $hs)[0].id
+  $m = $boutique
   $r = Appel { Invoke-RestMethod -Method Patch -Uri "$url/rest/v1/merchant_profiles?id=eq.$m" -Headers $hs -Body '{"latitude":47.2,"longitude":null}' }
   Verifier "Une paire de coordonnees incomplete est refusee" 23514 (CodeErreur $r)
 
   $r = Appel { Invoke-RestMethod -Method Patch -Uri "$url/rest/v1/merchant_profiles?id=eq.$m" -Headers $hs -Body '{"latitude":999,"longitude":12}' }
   Verifier "Une latitude hors domaine est refusee" 23514 (CodeErreur $r)
 
-  # Comparer a l'adresse d'avant l'attaque, pas a une adresse vide : le
-  # commercant emprunte peut tres bien en avoir une.
   $avant = (Invoke-RestMethod -Uri "$url/rest/v1/merchant_profiles?select=adresse&id=eq.$m" -Headers $hs)[0].adresse
   $r = Appel { Invoke-RestMethod -Method Patch -Uri "$url/rest/v1/merchant_profiles?id=eq.$m" -Headers $victime.h -Body '{"adresse":"adresse pirate"}' }
   $reste = (Invoke-RestMethod -Uri "$url/rest/v1/merchant_profiles?select=adresse&id=eq.$m" -Headers $hs)[0].adresse
@@ -284,7 +288,6 @@ try {
   # =========================================================================
   # Un commercant jetable : en emprunter un existant faisait dependre les
   # moyennes attendues des avis deja en base.
-  $hsRep = $hs.Clone(); $hsRep["Prefer"] = "return=representation"
   $proprietaire = Creer "QaAvisPro$suffixe" "qa-avispro-$suffixe@example.com" $null
   $proprietaireId = $proprietaire.id
   $merchantId = (Invoke-RestMethod -Method Post -Uri "$url/rest/v1/merchant_profiles" -Headers $hsRep -Body (@{ user_id = $proprietaireId; nom_enseigne = "QA Avis $suffixe"; statut_verification = "verifie" } | ConvertTo-Json))[0].id
@@ -470,6 +473,39 @@ try {
 
   $r = Appel { Invoke-RestMethod -Uri "$url/rest/v1/merchant_profiles?select=stripe_subscription_status&limit=1" -Headers @{ apikey = $anon } }
   Verifier "Le statut de paiement d'un commercant n'est pas public" 42501 (CodeErreur $r)
+
+  # =========================================================================
+  Write-Host "`nAlertes a la publication" -ForegroundColor Cyan
+  # =========================================================================
+  # Un brouillon porte deja ses villes : le publier ne declenchait aucune
+  # alerte, et depublier puis republier prevenait les abonnes a chaque fois
+  # (cf. migration 20261222120000). La categorie choisie n'est suivie par
+  # personne, pour ne prevenir aucun vrai compte.
+  $suivies = (Invoke-RestMethod -Uri "$url/rest/v1/alert_rules?select=category_id" -Headers $hs).category_id
+  $categories = Invoke-RestMethod -Uri "$url/rest/v1/categories?select=id" -Headers $hs
+  $categorie = @($categories | Where-Object { $suivies -notcontains $_.id })[0].id
+
+  Invoke-RestMethod -Method Patch -Uri "$url/rest/v1/merchant_profiles?id=eq.$merchantCourseId" -Headers $hs -Body '{"plan":"payant"}' | Out-Null
+  Invoke-RestMethod -Method Post -Uri "$url/rest/v1/alert_rules" -Headers $hs -Body (@{ user_id = $camille.id; city_id = $villeA; category_id = $categorie } | ConvertTo-Json) | Out-Null
+  Invoke-RestMethod -Method Post -Uri "$url/rest/v1/follows" -Headers $hs -Body (@{ follower_id = $david.id; followed_merchant_id = $merchantCourseId } | ConvertTo-Json) | Out-Null
+
+  $brouillon = (Invoke-RestMethod -Method Post -Uri "$url/rest/v1/deals" -Headers $hsRep -Body (@{ merchant_id = $merchantCourseId; titre = "Brouillon $suffixe"; statut = "brouillon"; category_id = $categorie } | ConvertTo-Json))[0].id
+  Invoke-RestMethod -Method Post -Uri "$url/rest/v1/deal_cities" -Headers $hs -Body (@{ deal_id = $brouillon; city_id = $villeA } | ConvertTo-Json) | Out-Null
+  Verifier "Un brouillon ne previent personne" 0 (Alertes $camille.id "alerte_declenchee")
+
+  foreach ($statut in "publie", "brouillon", "publie") {
+    Invoke-RestMethod -Method Patch -Uri "$url/rest/v1/deals?id=eq.$brouillon" -Headers $commercantCourse.h -Body (@{ statut = $statut } | ConvertTo-Json) | Out-Null
+  }
+  Verifier "Publier un brouillon previent une fois les personnes en alerte" 1 (Alertes $camille.id "alerte_declenchee")
+  Verifier "Republier ne previent pas les abonnes une seconde fois" 1 (Alertes $david.id "nouveau_deal_commercant_suivi")
+
+  # Sur le bon plan jetable, pour ne prevenir aucun vrai commercant.
+  $commentaireId = (Invoke-RestMethod -Method Post -Uri "$url/rest/v1/comments" -Headers $hc -Body (@{ user_id = $camille.id; deal_id = $brouillon; texte = "commentaire a signaler" } | ConvertTo-Json))[0].id
+  Invoke-RestMethod -Method Post -Uri "$url/rest/v1/reports" -Headers $david.h -Body (@{ reporter_id = $david.id; target_type = "comment"; comment_id = $commentaireId; motif = "contenu_inapproprie" } | ConvertTo-Json) | Out-Null
+  Invoke-RestMethod -Method Delete -Uri "$url/rest/v1/comments?id=eq.$commentaireId" -Headers $david.h | Out-Null
+  Verifier "Un tiers ne supprime pas le commentaire d'autrui" 1 (Invoke-RestMethod -Uri "$url/rest/v1/comments?select=id&id=eq.$commentaireId" -Headers $hs).Count
+  Invoke-RestMethod -Method Delete -Uri "$url/rest/v1/comments?id=eq.$commentaireId" -Headers $moderateur.h | Out-Null
+  Verifier "Un admin supprime un commentaire" 0 (Invoke-RestMethod -Uri "$url/rest/v1/comments?select=id&id=eq.$commentaireId" -Headers $hs).Count
 
 } finally {
   # =========================================================================

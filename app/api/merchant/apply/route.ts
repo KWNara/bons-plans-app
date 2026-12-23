@@ -66,6 +66,26 @@ export async function POST(req: Request) {
     );
   }
 
+  // Un SIRET, un compte : sinon il suffisait d'en ouvrir plusieurs avec le même
+  // pour dépasser les 3 bons plans de la formule gratuite.
+  // ponytail: lecture sans verrou, deux demandes simultanées passeraient. Un
+  // index unique sur merchant_profiles.siret fermerait ce cas s'il se présente.
+  const { data: dejaPris, error: siretError } = await supabaseAdmin
+    .from("merchant_profiles")
+    .select("id")
+    .eq("siret", siret)
+    .limit(1);
+
+  if (siretError) {
+    return Response.json(
+      { error: "La vérification est momentanément indisponible. Réessaie dans quelques minutes." },
+      { status: 502 }
+    );
+  }
+  if (dejaPris.length > 0) {
+    return Response.json({ error: "Ce SIRET est déjà associé à un compte Chiner." }, { status: 409 });
+  }
+
   const result = await checkSiret(siret);
 
   if (result.status === "introuvable") {

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, MapPin, ShieldCheck, Clock, Store, Repeat2, Bookmark, LogOut, Camera, Users, MessagesSquare, ShieldOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { cheminPhoto } from "@/lib/photos";
 import { CitySearchInput } from "@/components/CitySearchInput";
 import { resolveCity, type BanSuggestion } from "@/lib/cities";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -14,6 +15,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { CarteParrainage } from "@/components/CarteParrainage";
 import { AdresseSearchInput } from "@/components/AdresseSearchInput";
 import { ActiverNotifications } from "@/components/ActiverNotifications";
+import { SupprimerCompte } from "@/components/SupprimerCompte";
 
 type Profile = {
   pseudo: string;
@@ -219,7 +221,7 @@ export default function ComptePage() {
     let avatar_url = profile?.avatar_url ?? null;
 
     if (avatarFile) {
-      const path = `${userId}/${Date.now()}-${avatarFile.name}`;
+      const path = cheminPhoto(userId);
       const { error: uploadError } = await supabase.storage.from("avatars").upload(path, avatarFile);
       if (uploadError) {
         // Le message brut de Supabase est en anglais et technique : on garde
@@ -291,8 +293,10 @@ export default function ComptePage() {
     // ensuite.
     try {
       if ("serviceWorker" in navigator) {
-        const enregistrement = await navigator.serviceWorker.ready;
-        const abonnement = await enregistrement.pushManager.getSubscription();
+        // Pas `serviceWorker.ready` : sans worker actif, cette promesse ne se
+        // termine jamais, et le bouton « Se déconnecter » restait sans effet.
+        const enregistrement = await navigator.serviceWorker.getRegistration();
+        const abonnement = await enregistrement?.pushManager.getSubscription();
 
         if (abonnement) {
           await supabase.from("push_subscriptions").delete().eq("endpoint", abonnement.endpoint);
@@ -675,6 +679,8 @@ export default function ComptePage() {
           <LogOut size={15} />
           Se déconnecter
         </button>
+
+        <SupprimerCompte commercant={profile?.role === "commercant"} onSupprime={handleSignOut} />
       </div>
     </main>
   );
